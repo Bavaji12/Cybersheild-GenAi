@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { FileText, Download, FileCode, Search, RefreshCw, ExternalLink } from "lucide-react";
 import ThreatBadge from "../components/ThreatBadge";
+import SearchPredictions from "../components/SearchPredictions";
 import { api } from "../services/api";
 
 export default function ReportsPage() {
@@ -55,7 +56,7 @@ export default function ReportsPage() {
 
       {/* Filter Bar */}
       <div className="cyber-card" style={{ padding: "1rem" }}>
-        <div style={{ display: "flex", gap: "1rem" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
           <input
             type="text"
             value={searchTerm}
@@ -63,6 +64,7 @@ export default function ReportsPage() {
             placeholder="Search reports by ID, threat classification, or target content..."
             className="cyber-input"
           />
+          <SearchPredictions term={searchTerm} />
         </div>
       </div>
 

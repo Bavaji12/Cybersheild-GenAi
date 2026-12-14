@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { GlobeLock, Search, ShieldAlert, CheckCircle, ExternalLink, RefreshCw, Zap } from "lucide-react";
+import { GlobeLock, Search, ShieldAlert, CheckCircle, ExternalLink, RefreshCw, Zap, Landmark, Smartphone, CreditCard } from "lucide-react";
 import ThreatBadge from "../components/ThreatBadge";
+import SearchPredictions from "../components/SearchPredictions";
 import { api } from "../services/api";
 
 export default function ThreatIntelPage() {
@@ -9,6 +10,11 @@ export default function ThreatIntelPage() {
   const [searching, setSearching] = useState(false);
   const [feed, setFeed] = useState([]);
   const [loadingFeed, setLoadingFeed] = useState(true);
+  const [paymentApp, setPaymentApp] = useState("PhonePe");
+  const [paymentTerm, setPaymentTerm] = useState("");
+  const [paymentResult, setPaymentResult] = useState(null);
+  const [paymentSearching, setPaymentSearching] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
 
   const fetchFeed = async () => {
     try {
@@ -40,6 +46,30 @@ export default function ThreatIntelPage() {
     }
   };
 
+  const handlePaymentSearch = async (e) => {
+    if (e) e.preventDefault();
+    const term = paymentTerm.trim();
+    if (!term) return;
+
+    setPaymentSearching(true);
+    setPaymentError("");
+    setPaymentResult(null);
+    try {
+      const indicatorType = term.includes("@")
+        ? "upi_vpa"
+        : "phone";
+      const res = await api.intel.lookup({
+        indicator: term,
+        indicator_type: indicatorType
+      });
+      setPaymentResult(res);
+    } catch (err) {
+      setPaymentError(err.message || "Unable to search this payment identifier.");
+    } finally {
+      setPaymentSearching(false);
+    }
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.75rem" }}>
       <div>
@@ -65,19 +95,22 @@ export default function ThreatIntelPage() {
           Inspect any domain, IP address, URL, phone number, or UPI VPA against verified threat repositories.
         </p>
 
-        <form onSubmit={handleSearch} style={{ display: "flex", gap: "0.75rem" }}>
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="e.g. sbi-kyc-verification.online, 192.241.220.12, refund.desk.sbi@ybl"
-            className="cyber-input font-mono"
-            style={{ fontSize: "0.9rem" }}
-          />
-          <button type="submit" disabled={searching} className="cyber-btn cyber-btn-primary" style={{ padding: "0 1.5rem" }}>
-            <Search size={16} />
-            <span>{searching ? "Querying Feeds..." : "Lookup IOC"}</span>
-          </button>
+        <form onSubmit={handleSearch} style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+          <div style={{ display: "flex", gap: "0.75rem" }}>
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="e.g. sbi-kyc-verification.online, 192.241.220.12, refund.desk.sbi@ybl"
+              className="cyber-input font-mono"
+              style={{ fontSize: "0.9rem" }}
+            />
+            <button type="submit" disabled={searching} className="cyber-btn cyber-btn-primary" style={{ padding: "0 1.5rem" }}>
+              <Search size={16} />
+              <span>{searching ? "Querying Feeds..." : "Lookup IOC"}</span>
+            </button>
+          </div>
+          <SearchPredictions term={searchTerm} />
         </form>
 
         {searchResult && (
@@ -108,6 +141,116 @@ export default function ThreatIntelPage() {
                 {searchResult.threat_label}
               </span>
               {searchResult.is_flagged && ` (Confidence: ${searchResult.confidence}%)`}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Payment App Identifier Lookup */}
+      <div className="cyber-card">
+        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.5rem" }}>
+          <Landmark size={18} color="var(--cyber-cyan)" />
+          <h3 style={{ fontSize: "1.05rem", fontWeight: 700 }}>
+            PhonePe / Paytm / Google Pay Identifier Search
+          </h3>
+        </div>
+        <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginBottom: "1rem" }}>
+          Search a mobile number or UPI ID against the CyberShield cyber-record feed. An unflagged result means no known match was found; it does not prove the person or account is trustworthy.
+        </p>
+
+        <div style={{ display: "flex", gap: "0.6rem", marginBottom: "0.75rem", flexWrap: "wrap" }}>
+          {[
+            { name: "PhonePe", icon: Smartphone },
+            { name: "Paytm", icon: CreditCard },
+            { name: "Google Pay", icon: Landmark }
+          ].map((app) => {
+            const Icon = app.icon;
+            const selected = paymentApp === app.name;
+            return (
+              <button
+                key={app.name}
+                type="button"
+                onClick={() => {
+                  setPaymentApp(app.name);
+                  setPaymentResult(null);
+                  setPaymentError("");
+                }}
+                className="cyber-btn"
+                style={{
+                  padding: "0.45rem 0.75rem",
+                  fontSize: "0.75rem",
+                  background: selected ? "rgba(0, 242, 254, 0.12)" : "rgba(255, 255, 255, 0.04)",
+                  border: `1px solid ${selected ? "var(--cyber-cyan)" : "var(--border-subtle)"}`,
+                  color: selected ? "var(--cyber-cyan)" : "var(--text-secondary)"
+                }}
+              >
+                <Icon size={14} />
+                {app.name}
+              </button>
+            );
+          })}
+        </div>
+
+        <form onSubmit={handlePaymentSearch} style={{ display: "flex", gap: "0.75rem" }}>
+          <input
+            type="text"
+            value={paymentTerm}
+            onChange={(e) => setPaymentTerm(e.target.value)}
+            placeholder={
+              paymentApp === "PhonePe"
+                ? "Enter PhonePe mobile number or UPI ID"
+                : paymentApp === "Paytm"
+                  ? "Enter Paytm mobile number or UPI ID"
+                  : "Enter Google Pay mobile number or UPI ID"
+            }
+            className="cyber-input font-mono"
+            style={{ fontSize: "0.9rem" }}
+          />
+          <button
+            type="submit"
+            disabled={paymentSearching}
+            className="cyber-btn cyber-btn-primary"
+            style={{ padding: "0 1.25rem", whiteSpace: "nowrap" }}
+          >
+            <Search size={15} />
+            {paymentSearching ? "Searching..." : `Search ${paymentApp}`}
+          </button>
+        </form>
+
+        {paymentError && (
+          <div style={{ marginTop: "0.75rem", color: "#fca5a5", fontSize: "0.82rem" }}>
+            {paymentError}
+          </div>
+        )}
+
+        {paymentResult && (
+          <div
+            style={{
+              marginTop: "1rem",
+              borderRadius: "8px",
+              border: `1px solid ${paymentResult.is_flagged ? "rgba(239, 68, 68, 0.4)" : "rgba(16, 185, 129, 0.35)"}`,
+              background: paymentResult.is_flagged ? "rgba(239, 68, 68, 0.08)" : "rgba(16, 185, 129, 0.06)",
+              padding: "1rem"
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
+              <div>
+                <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", marginBottom: "0.25rem" }}>
+                  {paymentApp} identifier
+                </div>
+                <div className="font-mono" style={{ fontWeight: 700 }}>{paymentResult.indicator}</div>
+              </div>
+              <ThreatBadge level={paymentResult.is_flagged ? "CRITICAL" : "SAFE"} />
+            </div>
+            <div style={{ marginTop: "0.65rem", fontSize: "0.85rem", color: "var(--text-secondary)" }}>
+              <strong>Result: </strong>
+              <span style={{ color: paymentResult.is_flagged ? "#f87171" : "#34d399", fontWeight: 600 }}>
+                {paymentResult.threat_label}
+              </span>
+            </div>
+            <div style={{ marginTop: "0.35rem", fontSize: "0.78rem", color: "var(--text-muted)" }}>
+              Source: {paymentResult.source}
+              {paymentResult.is_flagged ? ` | Confidence: ${paymentResult.confidence}%` : " | No confirmed cyber-record match"}
             </div>
           </div>
         )}

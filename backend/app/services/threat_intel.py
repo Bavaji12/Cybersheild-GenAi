@@ -195,7 +195,7 @@ def query_threat_intelligence(indicator: str, indicator_type: str = "domain") ->
                 "fraud_type": cyber_details.get("threat"),
                 "alert": alert_msg
             },
-            "last_updated": datetime.datetime.utcnow()
+            "last_updated": datetime.datetime.utcnow().isoformat() + "Z"
         }
 
     indicator_lower = indicator.lower()
@@ -210,7 +210,7 @@ def query_threat_intelligence(indicator: str, indicator_type: str = "domain") ->
             "threat_label": info["threat"],
             "source": info["source"],
             "details": {"match_type": "Verified Blacklist Entry", "status": "Active Threat"},
-            "last_updated": datetime.datetime.utcnow()
+            "last_updated": datetime.datetime.utcnow().isoformat() + "Z"
         }
 
     if indicator_lower in KNOWN_MALICIOUS_IPS:
@@ -223,7 +223,7 @@ def query_threat_intelligence(indicator: str, indicator_type: str = "domain") ->
             "threat_label": info["threat"],
             "source": info["source"],
             "details": {"match_type": "High Abuse IP", "status": "Active Threat"},
-            "last_updated": datetime.datetime.utcnow()
+            "last_updated": datetime.datetime.utcnow().isoformat() + "Z"
         }
 
     # 2. Query URLhaus if it's a URL or domain
@@ -238,7 +238,7 @@ def query_threat_intelligence(indicator: str, indicator_type: str = "domain") ->
                 "threat_label": urlhaus_res["threat_label"],
                 "source": urlhaus_res["source"],
                 "details": urlhaus_res["details"],
-                "last_updated": datetime.datetime.utcnow()
+                "last_updated": datetime.datetime.utcnow().isoformat() + "Z"
             }
 
     # 3. Not found in blacklist / benign or unknown
@@ -250,7 +250,7 @@ def query_threat_intelligence(indicator: str, indicator_type: str = "domain") ->
         "threat_label": "No Known Threat Intelligence Match",
         "source": "CyberShield Global Threat Network",
         "details": {"status": "Unflagged in public feeds", "reputation": "Neutral"},
-        "last_updated": datetime.datetime.utcnow()
+        "last_updated": datetime.datetime.utcnow().isoformat() + "Z"
     }
 
 def get_threat_feed_list(limit: int = 35) -> list[dict]:

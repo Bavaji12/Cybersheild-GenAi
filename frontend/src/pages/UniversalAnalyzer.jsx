@@ -20,6 +20,7 @@ import {
 import RiskGauge from "../components/RiskGauge";
 import ThreatBadge from "../components/ThreatBadge";
 import AttackChainVisualizer from "../components/AttackChainVisualizer";
+import SearchPredictions from "../components/SearchPredictions";
 import { api } from "../services/api";
 
 export default function UniversalAnalyzer() {
@@ -37,8 +38,8 @@ export default function UniversalAnalyzer() {
     { id: "email", label: "Email & SMS Phishing", icon: Mail },
     { id: "financial", label: "UPI & Financial Scam", icon: Landmark },
     { id: "qr", label: "QR Code Payload", icon: QrCode },
-    { id: "screenshot", label: "Screenshot OCR Text", icon: Image },
-    { id: "file", label: "File Metadata & Malware", icon: FileCode },
+    { id: "screenshot", label: "Images & Screenshots", icon: Image },
+    { id: "file", label: "Files & Documents", icon: FileCode },
     { id: "data_leak", label: "Data Leak & Secrets", icon: Key }
   ];
 
@@ -215,11 +216,17 @@ export default function UniversalAnalyzer() {
           {(activeTab === "screenshot" || activeTab === "file") ? (
             <div>
               <label style={{ display: "block", fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
-                {activeTab === "screenshot" ? "Screenshot Image (PNG, JPEG, or WebP, max 5 MB)" : "File for Metadata Analysis (max 10 MB)"}
+                {activeTab === "screenshot"
+                  ? "Image or screenshot (PNG, JPG, JPEG, WebP, GIF, BMP, or TIFF, max 10 MB)"
+                  : "File or document (PDF, Office, images, text/code, archives, or executable files, max 25 MB)"}
               </label>
               <input
                 type="file"
-                accept={activeTab === "screenshot" ? "image/png,image/jpeg,image/webp" : undefined}
+                accept={
+                  activeTab === "screenshot"
+                    ? "image/png,image/jpeg,image/webp,image/gif,image/bmp,image/tiff"
+                    : ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.log,.json,.xml,.html,.htm,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.cs,.php,.rb,.go,.rs,.sh,.yaml,.yml,.ini,.cfg,.conf,.md,.zip,.rar,.7z,.exe,.dll,.msi,.apk,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tiff"
+                }
                 onChange={(e) => setUploadedFile(e.target.files?.[0] || null)}
                 className="cyber-input"
               />
@@ -241,7 +248,7 @@ export default function UniversalAnalyzer() {
                 activeTab === "url"
                   ? "https://example-banking-login.com"
                   : activeTab === "financial"
-                  ? "Paste suspicious UPI message, payment request, or crypto investment lure..."
+                  ? "Enter a PhonePe/Paytm mobile number, UPI ID, payment request, or crypto investment lure..."
                   : activeTab === "qr"
                   ? "Paste decoded QR text or upi://pay URI string..."
                   : activeTab === "data_leak"
@@ -252,6 +259,9 @@ export default function UniversalAnalyzer() {
               className="cyber-input font-mono"
               style={{ fontSize: "0.85rem" }}
             />
+            <div style={{ marginTop: "0.75rem" }}>
+              <SearchPredictions term={inputContent} />
+            </div>
           </div>
           )}
 

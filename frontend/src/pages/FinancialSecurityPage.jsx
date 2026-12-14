@@ -24,8 +24,8 @@ export default function FinancialSecurityPage() {
   const presets = {
     upi: {
       title: "UPI Collect Request & Reversal Scam",
-      placeholder: "e.g., Scan QR or enter UPI PIN to receive Rs 5000 refund, or UPI note: 'Approve to receive'",
-      sample: "Dear customer, your refund of Rs 3,450 is pending. Please approve the collect request on Google Pay / PhonePe and enter your UPI PIN to claim funds."
+      placeholder: "Enter a PhonePe number, Paytm number/UPI ID, or a suspicious UPI payment message",
+      sample: "PhonePe number: 9876543210 | UPI ID: refund.desk.sbi@ybl | Claiming that entering my UPI PIN will receive Rs 3450"
     },
     banking: {
       title: "Banking KYC & Account Deactivation Scam",

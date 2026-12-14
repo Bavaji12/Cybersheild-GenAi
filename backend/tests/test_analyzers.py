@@ -30,6 +30,16 @@ def test_financial_analyzer_upi_scam():
     assert res["risk_level"] == "CRITICAL"
     assert "UPI PIN" in res["explanation"]
 
+def test_financial_analyzer_confirmed_phone_risk():
+    res = analyze_financial_threat("PhonePe number: 7702675153")
+    assert res["risk_score"] >= 98
+    assert res["risk_level"] == "CRITICAL"
+
+def test_financial_analyzer_unregistered_phone_is_not_confirmed_fraud():
+    res = analyze_financial_threat("PhonePe number: 9991112233")
+    assert res["risk_score"] < 55
+    assert "No confirmed cyber-record match" in res["evidence"]["payment_identifier_check"]["classification"]
+
 def test_tech_analyzer_secret_leak():
     secret_text = "AWS_SECRET = 'AKIAIOSFODNN7EXAMPLE'; please do not share."
     res = analyze_data_leak(secret_text)

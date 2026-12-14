@@ -26,7 +26,7 @@ class Settings(BaseSettings):
         origin.strip()
         for origin in os.getenv(
             "BACKEND_CORS_ORIGINS",
-            "http://localhost:5173,http://127.0.0.1:5173"
+            "http://localhost:5173,http://127.0.0.1:5173,http://10.217.178.66:5173"
         ).split(",")
         if origin.strip()
     ]

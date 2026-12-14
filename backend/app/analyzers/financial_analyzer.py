@@ -94,6 +94,23 @@ def analyze_financial_threat(text: str, context_type: str = "general") -> dict:
             "alert": alert_str
         }
 
+    phone_candidates = re.findall(r"(?:\+91[\s-]?)?[6-9]\d{9}", text)
+    upi_vpas = re.findall(UPI_VPA_REGEX, text)
+    if phone_candidates or upi_vpas:
+        evidence["payment_identifier_check"] = {
+            "phone_numbers": list(dict.fromkeys(phone_candidates)),
+            "upi_ids": list(dict.fromkeys(upi_vpas)),
+            "confirmed_cyber_record_match": is_cyber,
+            "classification": (
+                "Confirmed in the CyberShield cyber record"
+                if is_cyber
+                else "No confirmed cyber-record match found"
+            )
+        }
+        if not is_cyber:
+            points = max(points, 10)
+            indicators.append("Payment identifier found, but it is not confirmed in the CyberShield cyber-record feed")
+
     # 1. UPI Collect & Reverse Scams
     upi_scam_matches = []
     for pat in UPI_COLLECT_SCAM_PATTERNS:

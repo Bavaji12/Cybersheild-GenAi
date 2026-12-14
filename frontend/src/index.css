@@ -244,6 +244,49 @@ textarea.cyber-input {
   min-height: 100px;
 }
 
+.search-predictions {
+  border: 1px solid var(--border-cyber);
+  border-radius: 8px;
+  padding: 0.65rem;
+  background: rgba(0, 242, 254, 0.035);
+}
+
+.search-predictions-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--cyber-cyan);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.45rem;
+}
+
+.search-prediction-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.search-prediction-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  padding: 0.38rem 0.65rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  text-align: left;
+}
+
+.search-prediction-item:hover {
+  border-color: var(--cyber-cyan);
+  color: var(--text-main);
+  background: rgba(0, 242, 254, 0.08);
+}
+
 /* Threat Severity Badges */
 .threat-badge {
   display: inline-flex;

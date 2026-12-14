@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Shield, Lock, Mail, User, ArrowRight, CheckCircle2, Zap } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -14,6 +14,11 @@ export default function AuthPage({ mode = "login" }) {
 
   const { login, register, demoLogin } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setIsLogin(mode === "login");
+    setError(null);
+  }, [mode]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

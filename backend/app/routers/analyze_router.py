@@ -75,11 +75,22 @@ async def analyze_screenshot(
     current_user: Optional[models.User] = Depends(get_current_user_optional),
     db: Session = Depends(get_db)
 ):
-    if file.content_type not in {"image/png", "image/jpeg", "image/webp"}:
-        raise HTTPException(status_code=400, detail="Screenshot must be PNG, JPEG, or WebP")
+    allowed_image_types = {
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/gif",
+        "image/bmp",
+        "image/tiff"
+    }
+    if file.content_type not in allowed_image_types:
+        raise HTTPException(
+            status_code=400,
+            detail="Upload must be a PNG, JPG, JPEG, WebP, GIF, BMP, or TIFF image"
+        )
     content = await file.read()
-    if len(content) > 5 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Screenshot exceeds the 5 MB limit")
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image exceeds the 10 MB limit")
 
     extracted_text = ""
     try:
@@ -107,8 +118,8 @@ async def analyze_uploaded_file(
     db: Session = Depends(get_db)
 ):
     content = await file.read()
-    if len(content) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="File exceeds the 10 MB limit")
+    if len(content) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File exceeds the 25 MB limit")
 
     filename = PurePosixPath(file.filename or "uploaded-file").name
     file_hash = hashlib.sha256(content).hexdigest()
@@ -121,6 +132,42 @@ async def analyze_uploaded_file(
         b"PK\x03\x04": "ZIP-based container",
     }
     signature = next((label for magic, label in signatures.items() if content.startswith(magic)), "Unknown or text/binary content")
+    text_content = ""
+    text_mime_types = {
+        "text/plain",
+        "text/csv",
+        "text/html",
+        "text/xml",
+        "application/json",
+        "application/xml",
+        "application/javascript",
+    }
+    text_extensions = {
+        ".txt", ".csv", ".log", ".json", ".xml", ".html", ".htm",
+        ".js", ".jsx", ".ts", ".tsx", ".py", ".java", ".c", ".cpp",
+        ".cs", ".php", ".rb", ".go", ".rs", ".sh", ".yaml", ".yml",
+        ".ini", ".cfg", ".conf", ".md"
+    }
+    if guessed_mime in text_mime_types or PurePosixPath(filename).suffix.lower() in text_extensions:
+        try:
+            text_content = content.decode("utf-8", errors="replace").strip()
+        except Exception:
+            text_content = ""
+
+    if text_content:
+        req = schemas.ScanRequest(
+            scan_type="data_leak",
+            content=text_content[:100000],
+            metadata={
+                "filename": filename,
+                "hash": file_hash,
+                "mime_type": guessed_mime,
+                "size": len(content),
+                "signature": signature
+            }
+        )
+        return execute_scan(req, current_user, db)
+
     req = schemas.ScanRequest(
         scan_type="file",
         content=filename,
@@ -381,7 +428,7 @@ def execute_scan(
         scan_id=db_scan.id,
         threat_type=threat_category,
         indicators_json=json.dumps(indicators),
-        evidence_json=json.dumps(evidence),
+        evidence_json=json.dumps(evidence, default=str),
         score_breakdown_json=json.dumps(breakdown.model_dump()),
         explanation=explanation,
         attack_chain_json=json.dumps(attack_chain),

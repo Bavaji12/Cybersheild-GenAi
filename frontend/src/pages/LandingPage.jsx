@@ -89,6 +89,12 @@ export default function LandingPage() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+          <Link to="/login" className="cyber-btn cyber-btn-secondary" style={{ fontSize: "0.85rem" }}>
+            Login
+          </Link>
+          <Link to="/register" className="cyber-btn cyber-btn-primary" style={{ fontSize: "0.85rem" }}>
+            Register
+          </Link>
           <Link to="/dashboard" className="cyber-btn cyber-btn-secondary" style={{ fontSize: "0.85rem" }}>
             Explore Command Center
           </Link>
