@@ -213,7 +213,13 @@ def ask_copilot(user_query: str, scan_context: dict = None, history: list = None
             res = requests.post(url, json=payload, timeout=12)
             if res.status_code == 200:
                 data = res.json()
-                reply_text = data["candidates"][0]["content"]["parts"][0]["text"]
+                candidates = data.get("candidates") or []
+                if not candidates:
+                    raise ValueError("Gemini returned no candidates")
+                parts = candidates[0].get("content", {}).get("parts") or []
+                if not parts or not parts[0].get("text"):
+                    raise ValueError("Gemini returned an invalid response")
+                reply_text = parts[0]["text"]
                 return {
                     "reply": reply_text,
                     "suggested_actions": [

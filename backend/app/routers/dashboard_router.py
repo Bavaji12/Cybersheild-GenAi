@@ -1,4 +1,5 @@
 import json
+import datetime
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -20,13 +21,13 @@ def get_dashboard_summary(
 
     # Calculate average scores across categories
     financial_scans = db.query(models.SecurityScan).filter(models.SecurityScan.scan_type.in_(["financial", "upi", "crypto"])).all()
-    fin_avg = round(sum(s.risk_score for s in financial_scans) / len(financial_scans), 1) if financial_scans else 68.0
+    fin_avg = round(sum(s.risk_score for s in financial_scans) / len(financial_scans), 1) if financial_scans else 0.0
 
     tech_scans = db.query(models.SecurityScan).filter(models.SecurityScan.scan_type.in_(["url", "tech", "file", "data_leak"])).all()
-    tech_avg = round(sum(s.risk_score for s in tech_scans) / len(tech_scans), 1) if tech_scans else 52.0
+    tech_avg = round(sum(s.risk_score for s in tech_scans) / len(tech_scans), 1) if tech_scans else 0.0
 
     phishing_scans = db.query(models.SecurityScan).filter(models.SecurityScan.scan_type.in_(["url", "email", "sms"])).all()
-    phishing_avg = round(sum(s.risk_score for s in phishing_scans) / len(phishing_scans), 1) if phishing_scans else 74.0
+    phishing_avg = round(sum(s.risk_score for s in phishing_scans) / len(phishing_scans), 1) if phishing_scans else 0.0
 
     overall_avg = round((fin_avg * 0.35 + tech_avg * 0.35 + phishing_avg * 0.30), 1)
 
@@ -51,15 +52,22 @@ def get_dashboard_summary(
         })
 
     # Risk trends over last 7 periods
-    risk_trends = [
-        {"day": "Mon", "financial": 64, "technology": 45, "overall": 58},
-        {"day": "Tue", "financial": 72, "technology": 50, "overall": 63},
-        {"day": "Wed", "financial": 68, "technology": 42, "overall": 59},
-        {"day": "Thu", "financial": 85, "technology": 62, "overall": 74},
-        {"day": "Fri", "financial": 79, "technology": 55, "overall": 68},
-        {"day": "Sat", "financial": 70, "technology": 48, "overall": 61},
-        {"day": "Sun", "financial": fin_avg, "technology": tech_avg, "overall": overall_avg}
-    ]
+    risk_trends = []
+    today = datetime.datetime.utcnow().date()
+    for offset in range(6, -1, -1):
+        day = today - datetime.timedelta(days=offset)
+        day_scans = db.query(models.SecurityScan).filter(
+            models.SecurityScan.created_at >= datetime.datetime.combine(day, datetime.time.min),
+            models.SecurityScan.created_at < datetime.datetime.combine(day + datetime.timedelta(days=1), datetime.time.min)
+        ).all()
+        day_financial = [s.risk_score for s in day_scans if s.scan_type in ["financial", "upi", "crypto"]]
+        day_tech = [s.risk_score for s in day_scans if s.scan_type in ["url", "tech", "file", "data_leak"]]
+        risk_trends.append({
+            "day": day.strftime("%a"),
+            "financial": round(sum(day_financial) / len(day_financial), 1) if day_financial else 0.0,
+            "technology": round(sum(day_tech) / len(day_tech), 1) if day_tech else 0.0,
+            "overall": round(sum(s.risk_score for s in day_scans) / len(day_scans), 1) if day_scans else 0.0
+        })
 
     # Recommendations
     recommendations = [
@@ -90,20 +98,20 @@ def get_dashboard_summary(
             "overall_risk": overall_avg,
             "financial_risk": fin_avg,
             "technology_risk": tech_avg,
-            "identity_risk": 55.0,
+            "identity_risk": 0.0,
             "phishing_risk": phishing_avg
         },
         "stats": {
-            "total_scans": max(total_scans, 24),
-            "threats_detected": max(malicious_count, 14),
-            "safe_verified": max(safe_count, 10),
-            "active_incidents": 2
+            "total_scans": total_scans,
+            "threats_detected": malicious_count,
+            "safe_verified": safe_count,
+            "active_incidents": db.query(models.Incident).filter(models.Incident.status != "RESOLVED").count()
         },
         "risk_distribution": {
-            "critical": max(critical_count, 8),
-            "high": max(high_count, 9),
-            "medium": max(medium_count, 5),
-            "low_safe": max(low_safe_count, 12)
+            "critical": critical_count,
+            "high": high_count,
+            "medium": medium_count,
+            "low_safe": low_safe_count
         },
         "recent_alerts": recent_alerts,
         "risk_trends": risk_trends,

@@ -51,11 +51,11 @@ export function AuthProvider({ children }) {
   };
 
   const demoLogin = async (role = "user") => {
-    if (role === "admin") {
-      return await login("admin@cybershield.ai", "AdminShield2026!");
-    } else {
-      return await login("user@cybershield.ai", "CyberShield2026!");
-    }
+    const res = await api.auth.demoLogin(role);
+    localStorage.setItem("cybershield_token", res.access_token);
+    setToken(res.access_token);
+    setUser(res.user);
+    return res.user;
   };
 
   const logout = () => {

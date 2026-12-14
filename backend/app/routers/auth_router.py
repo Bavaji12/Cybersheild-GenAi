@@ -1,4 +1,5 @@
 import datetime
+import os
 import json
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -7,6 +8,28 @@ from app import models, schemas
 from app.auth import get_password_hash, verify_password, create_access_token, get_current_user
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+@router.post("/demo-login")
+def demo_login(role: str = "user", db: Session = Depends(get_db)):
+    if os.getenv("DEMO_ACCOUNTS_ENABLED", "true").lower() not in {"1", "true", "yes"}:
+        raise HTTPException(status_code=403, detail="Demo accounts are disabled")
+    username = "admin" if role.lower() == "admin" else "demouser"
+    user = db.query(models.User).filter(models.User.username == username).first()
+    if not user or not user.is_active:
+        raise HTTPException(status_code=404, detail="Demo account is unavailable")
+    token = create_access_token({"sub": str(user.id), "username": user.username, "role": user.role})
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "username": user.username,
+            "full_name": user.full_name,
+            "role": user.role,
+            "mfa_enabled": user.mfa_enabled
+        }
+    }
 
 @router.post("/register", response_model=schemas.TokenResponse)
 def register(req: schemas.UserRegisterRequest, db: Session = Depends(get_db)):

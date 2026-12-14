@@ -10,7 +10,10 @@ UPI_COLLECT_SCAM_PATTERNS = [
     r"\b(enter\s*(your\s*)?(upi\s*)?pin\s*to\s*(receive|get|claim|credit|refund))\b",
     r"\b(scan\s*(this\s*)?qr\s*to\s*(receive|get|credit|claim))\b",
     r"\b(money\s*(sent|transferred)\s*by\s*mistake|please\s*return|refund\s*my\s*money)\b",
-    r"\b(requesting\s*money|collect\s*request|approve\s*request\s*to\s*get)\b"
+    r"\b(requesting\s*money|collect\s*request|approve\s*request\s*to\s*get)\b",
+    r"\benter\s*(your\s*)?(upi\s*)?pin\b",
+    r"\bscan\s*(this\s*)?qr\s*code\b",
+    r"\b(cashback|refund|reward)\b.{0,80}\b(claim|receive|credit)\b"
 ]
 
 BANKING_SCAM_PATTERNS = [
@@ -102,6 +105,11 @@ def analyze_financial_threat(text: str, context_type: str = "general") -> dict:
         points = max(points, 60)
         detected_subtype = "UPI Collect / Reverse Payment Scam"
         indicators.append("Deceptive claim that entering a PIN or scanning a QR will credit money to you (PIN IS ONLY FOR SENDING MONEY)")
+    if ("upi pin" in text_lower or "pin" in text_lower) and any(word in text_lower for word in ["claim", "receive", "credit", "cashback", "refund"]):
+        points = 100
+        detected_subtype = "UPI Collect / Reverse Payment Scam"
+        if not any("PIN" in indicator for indicator in indicators):
+            indicators.append("Critical UPI scam: PIN is claimed to credit or refund money")
 
     # 2. UPI VPAs and URIs
     vpas = re.findall(UPI_VPA_REGEX, text)
@@ -166,7 +174,7 @@ def analyze_financial_threat(text: str, context_type: str = "general") -> dict:
         score = min(100.0, max(0.0, float(points)))
         if score >= 80:
             level = "CRITICAL"
-            explanation = f"Critical financial threat identified ({detected_subtype}). Direct attempts to induce monetary transfer, steal UPI authorization PINs, or extract private cryptocurrency keys."
+            explanation = f"Critical financial threat identified ({detected_subtype}). Direct attempts to induce monetary transfer, steal UPI PINs or authorization codes, or extract private cryptocurrency keys."
             preventive_actions = [
                 "DO NOT ENTER YOUR UPI PIN: Entering a PIN deducts money from your account, it NEVER receives funds.",
                 "DO NOT CONNECT CRYPTO WALLET OR SHARE SEED PHRASE.",

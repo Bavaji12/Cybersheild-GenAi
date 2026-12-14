@@ -46,16 +46,14 @@ def compute_unified_risk_score(
 
     final_score = round(min(100.0, max(5.0, composite)), 1)
 
-    if final_score >= 81:
+    if final_score >= 80:
         level = "CRITICAL"
-    elif final_score >= 61:
+    elif final_score >= 60:
         level = "HIGH"
-    elif final_score >= 41:
+    elif final_score >= 30:
         level = "MEDIUM"
-    elif final_score >= 21:
-        level = "LOW"
     else:
-        level = "SAFE"
+        level = "LOW"
 
     breakdown = ScoreBreakdown(
         url_reputation=round(u_rep, 1),

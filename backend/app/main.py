@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from app.config import settings
 from app.database import engine, Base, SessionLocal
 from app.seed_data import seed_database
@@ -47,6 +49,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.exception_handler(Exception)
+async def internal_exception_handler(request, exc):
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An internal server error occurred"}
+    )
+
 # Register routers
 app.include_router(auth_router.router, prefix=settings.API_V1_STR)
 app.include_router(analyze_router.router, prefix=settings.API_V1_STR)
@@ -71,9 +80,21 @@ def root():
 
 @app.get("/api/health")
 def health_check():
+    db_status = "CONNECTED"
+    try:
+        db = SessionLocal()
+        db.execute(text("SELECT 1"))
+        db.close()
+    except Exception:
+        db_status = "UNAVAILABLE"
+
     return {
-        "status": "HEALTHY",
-        "database": "CONNECTED",
+        "status": "HEALTHY" if db_status == "CONNECTED" else "DEGRADED",
+        "database": db_status,
         "threat_engine": "ACTIVE",
-        "copilot": "READY"
+        "copilot": "READY" if settings.GEMINI_API_KEY else "HEURISTIC_FALLBACK"
     }
+
+@app.get("/health")
+def health_alias():
+    return health_check()

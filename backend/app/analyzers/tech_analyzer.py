@@ -113,7 +113,7 @@ def analyze_file_metadata(filename: str, file_bytes: bytes = b"", file_hash: str
     double_ext_match = re.search(r"\.(pdf|docx?|xlsx?|jpg|png|txt)\.(exe|scr|bat|vbs|hta|js|apk)$", filename_lower)
     if double_ext_match:
         points += 40
-        indicators.append(f"Deceptive double extension spoofing harmless format: '{double_ext_match.group(0)}'")
+        indicators.append(f"Double extension detected: deceptive harmless format spoofing: '{double_ext_match.group(0)}'")
 
     # 4. Check Suspicious Filename keywords
     if any(k in filename_lower for k in ["bank", "kyc", "crack", "hack", "keygen", "cheat", "patch", "invoice", "payment_receipt"]):

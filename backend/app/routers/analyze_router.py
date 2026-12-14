@@ -1,7 +1,10 @@
 import json
 import datetime
+import hashlib
+import mimetypes
+from pathlib import PurePosixPath
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app import models, schemas
@@ -20,6 +23,110 @@ from app.services.attack_chain import generate_attack_chain
 from app.services.copilot_service import ask_copilot
 
 router = APIRouter(prefix="/analyze", tags=["Security Analyzers"])
+
+@router.post("/url", response_model=schemas.ScanResultResponse)
+def analyze_url_endpoint(
+    req: schemas.ScanRequest,
+    current_user: Optional[models.User] = Depends(get_current_user_optional),
+    db: Session = Depends(get_db)
+):
+    req.scan_type = "url"
+    return execute_scan(req, current_user, db)
+
+@router.post("/email", response_model=schemas.ScanResultResponse)
+def analyze_email_endpoint(
+    req: schemas.ScanRequest,
+    current_user: Optional[models.User] = Depends(get_current_user_optional),
+    db: Session = Depends(get_db)
+):
+    req.scan_type = "email"
+    return execute_scan(req, current_user, db)
+
+@router.post("/sms", response_model=schemas.ScanResultResponse)
+def analyze_sms_endpoint(
+    req: schemas.ScanRequest,
+    current_user: Optional[models.User] = Depends(get_current_user_optional),
+    db: Session = Depends(get_db)
+):
+    req.scan_type = "sms"
+    return execute_scan(req, current_user, db)
+
+@router.post("/upi", response_model=schemas.ScanResultResponse)
+def analyze_upi_endpoint(
+    req: schemas.ScanRequest,
+    current_user: Optional[models.User] = Depends(get_current_user_optional),
+    db: Session = Depends(get_db)
+):
+    req.scan_type = "upi"
+    return execute_scan(req, current_user, db)
+
+@router.post("/qr", response_model=schemas.ScanResultResponse)
+def analyze_qr_endpoint(
+    req: schemas.ScanRequest,
+    current_user: Optional[models.User] = Depends(get_current_user_optional),
+    db: Session = Depends(get_db)
+):
+    req.scan_type = "qr"
+    return execute_scan(req, current_user, db)
+
+@router.post("/screenshot")
+async def analyze_screenshot(
+    file: UploadFile = File(...),
+    current_user: Optional[models.User] = Depends(get_current_user_optional),
+    db: Session = Depends(get_db)
+):
+    if file.content_type not in {"image/png", "image/jpeg", "image/webp"}:
+        raise HTTPException(status_code=400, detail="Screenshot must be PNG, JPEG, or WebP")
+    content = await file.read()
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Screenshot exceeds the 5 MB limit")
+
+    extracted_text = ""
+    try:
+        from PIL import Image
+        import io
+        import pytesseract
+        image = Image.open(io.BytesIO(content))
+        image.verify()
+        extracted_text = pytesseract.image_to_string(Image.open(io.BytesIO(content))).strip()
+    except ImportError:
+        extracted_text = ""
+    except Exception:
+        raise HTTPException(status_code=400, detail="The uploaded image could not be read")
+
+    if not extracted_text:
+        extracted_text = f"[OCR unavailable or no text detected] Screenshot filename: {file.filename or 'uploaded-image'}"
+
+    req = schemas.ScanRequest(scan_type="screenshot", content=extracted_text, metadata={"filename": file.filename or "screenshot"})
+    return execute_scan(req, current_user, db)
+
+@router.post("/file")
+async def analyze_uploaded_file(
+    file: UploadFile = File(...),
+    current_user: Optional[models.User] = Depends(get_current_user_optional),
+    db: Session = Depends(get_db)
+):
+    content = await file.read()
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File exceeds the 10 MB limit")
+
+    filename = PurePosixPath(file.filename or "uploaded-file").name
+    file_hash = hashlib.sha256(content).hexdigest()
+    guessed_mime = file.content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    signatures = {
+        b"MZ": "Windows executable",
+        b"%PDF": "PDF document",
+        b"\x89PNG\r\n\x1a\n": "PNG image",
+        b"\xff\xd8\xff": "JPEG image",
+        b"PK\x03\x04": "ZIP-based container",
+    }
+    signature = next((label for magic, label in signatures.items() if content.startswith(magic)), "Unknown or text/binary content")
+    req = schemas.ScanRequest(
+        scan_type="file",
+        content=filename,
+        metadata={"filename": filename, "hash": file_hash, "mime_type": guessed_mime, "size": len(content), "signature": signature}
+    )
+    return execute_scan(req, current_user, db)
 
 @router.post("/scan", response_model=schemas.ScanResultResponse)
 def execute_scan(
@@ -155,7 +262,13 @@ def execute_scan(
         res = analyze_file_metadata(filename=filename, file_hash=file_hash)
         url_score = res["risk_score"]
         indicators.extend(res["indicators"])
-        evidence = {"filename": res["filename"], "sha256": res["sha256"]}
+        evidence = {
+            "filename": res["filename"],
+            "sha256": res["sha256"],
+            "mime_type": metadata.get("mime_type"),
+            "size_bytes": metadata.get("size"),
+            "file_signature": metadata.get("signature")
+        }
         explanation = res["explanation"]
         threat_category = res["threat_category"]
         preventive_actions.extend(res.get("preventive_actions", []))
@@ -244,6 +357,8 @@ def execute_scan(
     }
     copilot_res = ask_copilot("Explain this detected threat and provide prioritized defense steps.", scan_summary_dict)
     copilot_explanation = copilot_res.get("reply", "")
+    if copilot_res.get("source") and "Heuristic" in copilot_res["source"]:
+        copilot_explanation = f"[AI unavailable - heuristic analysis used]\n\n{copilot_explanation}"
 
     # 6. Persist scan in database
     is_malicious = final_score >= 60.0
@@ -343,10 +458,16 @@ def get_scan_history(
     return results
 
 @router.get("/{scan_id}", response_model=schemas.ScanResultResponse)
-def get_scan_details(scan_id: int, db: Session = Depends(get_db)):
+def get_scan_details(
+    scan_id: int,
+    current_user: Optional[models.User] = Depends(get_current_user_optional),
+    db: Session = Depends(get_db)
+):
     scan = db.query(models.SecurityScan).filter(models.SecurityScan.id == scan_id).first()
     if not scan:
         raise HTTPException(status_code=404, detail="Scan not found")
+    if scan.user_id is not None and (not current_user or (current_user.id != scan.user_id and current_user.role != "admin")):
+        raise HTTPException(status_code=403, detail="Not authorized to view this analysis")
     
     threat = scan.threat_result
     indicators = json.loads(threat.indicators_json or "[]") if threat else []

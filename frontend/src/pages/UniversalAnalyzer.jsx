@@ -27,6 +27,7 @@ export default function UniversalAnalyzer() {
   const [inputContent, setInputContent] = useState("");
   const [senderInfo, setSenderInfo] = useState("");
   const [fileName, setFileName] = useState("");
+  const [uploadedFile, setUploadedFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -62,7 +63,26 @@ export default function UniversalAnalyzer() {
 
   const handleRunAnalysis = async (e) => {
     if (e) e.preventDefault();
+    if ((activeTab === "screenshot" || activeTab === "file") && !uploadedFile) {
+      setError(`Please select a ${activeTab === "screenshot" ? "screenshot image" : "file"} to analyze.`);
+      return;
+    }
     if (!inputContent.trim()) {
+      if (activeTab === "screenshot" || activeTab === "file") {
+        setLoading(true);
+        setError(null);
+        try {
+          const scanResult = activeTab === "screenshot"
+            ? await api.scan.uploadScreenshot(uploadedFile)
+            : await api.scan.uploadFile(uploadedFile);
+          setResult(scanResult);
+        } catch (err) {
+          setError(err.message || "Threat inspection failed.");
+        } finally {
+          setLoading(false);
+        }
+        return;
+      }
       setError("Please enter or paste content to analyze.");
       return;
     }
@@ -113,6 +133,7 @@ export default function UniversalAnalyzer() {
               onClick={() => {
                 setActiveTab(tab.id);
                 setInputContent("");
+                setUploadedFile(null);
                 setError(null);
               }}
               className={`tab-btn ${isActive ? "active" : ""}`}
@@ -191,6 +212,24 @@ export default function UniversalAnalyzer() {
             </div>
           )}
 
+          {(activeTab === "screenshot" || activeTab === "file") ? (
+            <div>
+              <label style={{ display: "block", fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
+                {activeTab === "screenshot" ? "Screenshot Image (PNG, JPEG, or WebP, max 5 MB)" : "File for Metadata Analysis (max 10 MB)"}
+              </label>
+              <input
+                type="file"
+                accept={activeTab === "screenshot" ? "image/png,image/jpeg,image/webp" : undefined}
+                onChange={(e) => setUploadedFile(e.target.files?.[0] || null)}
+                className="cyber-input"
+              />
+              {uploadedFile && (
+                <div style={{ marginTop: "0.5rem", fontSize: "0.8rem", color: "var(--text-muted)" }}>
+                  Selected: {uploadedFile.name} ({Math.max(1, Math.round(uploadedFile.size / 1024))} KB)
+                </div>
+              )}
+            </div>
+          ) : (
           <div>
             <label style={{ display: "block", fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
               Input Content to Inspect (Never execute malicious code; text is safely evaluated in memory)
@@ -214,6 +253,7 @@ export default function UniversalAnalyzer() {
               style={{ fontSize: "0.85rem" }}
             />
           </div>
+          )}
 
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <button

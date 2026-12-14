@@ -1,5 +1,7 @@
 import json
 import datetime
+import os
+import secrets
 from sqlalchemy.orm import Session
 from app import models
 from app.auth import get_password_hash
@@ -16,7 +18,7 @@ def seed_database(db: Session):
     admin = models.User(
         email="admin@cybershield.ai",
         username="admin",
-        hashed_password=get_password_hash("AdminShield2026!"),
+        hashed_password=get_password_hash(os.getenv("DEMO_ADMIN_PASSWORD", secrets.token_urlsafe(32))),
         full_name="Chief Security Officer",
         role="admin",
         is_active=True,
@@ -50,7 +52,7 @@ def seed_database(db: Session):
     demo_user = models.User(
         email="user@cybershield.ai",
         username="demouser",
-        hashed_password=get_password_hash("CyberShield2026!"),
+        hashed_password=get_password_hash(os.getenv("DEMO_USER_PASSWORD", secrets.token_urlsafe(32))),
         full_name="Alex Morgan",
         role="user",
         is_active=True,

@@ -5,8 +5,8 @@ from pydantic import BaseModel, EmailStr, Field
 # Authentication
 class UserRegisterRequest(BaseModel):
     email: EmailStr
-    username: str
-    password: str
+    username: str = Field(min_length=3, max_length=100, pattern=r"^[A-Za-z0-9_.-]+$")
+    password: str = Field(min_length=8, max_length=128)
     full_name: Optional[str] = ""
 
 class UserLoginRequest(BaseModel):
@@ -43,8 +43,8 @@ class ProfileResponse(BaseModel):
 
 # Security Scans
 class ScanRequest(BaseModel):
-    scan_type: str  # 'url', 'message', 'financial', 'qr', 'screenshot', 'tech', 'data_leak'
-    content: str
+    scan_type: str = Field(min_length=1, max_length=32)
+    content: str = Field(min_length=1, max_length=10000)
     metadata: Optional[dict[str, Any]] = None
 
 class AttackChainStep(BaseModel):

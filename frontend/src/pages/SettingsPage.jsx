@@ -1,13 +1,11 @@
 import React, { useState } from "react";
-import { Settings, Shield, Key, Lock, CheckCircle2, Save, User } from "lucide-react";
+import { Settings, Key, Lock, CheckCircle2, User } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
 
 export default function SettingsPage() {
   const { user } = useAuth();
   const [mfaEnabled, setMfaEnabled] = useState(user?.mfa_enabled || false);
-  const [geminiKey, setGeminiKey] = useState("");
-  const [vtKey, setVtKey] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
   const [togglingMfa, setTogglingMfa] = useState(false);
 
@@ -23,14 +21,6 @@ export default function SettingsPage() {
     } finally {
       setTogglingMfa(false);
     }
-  };
-
-  const handleSaveKeys = (e) => {
-    e.preventDefault();
-    if (geminiKey) localStorage.setItem("cybershield_gemini_key", geminiKey);
-    if (vtKey) localStorage.setItem("cybershield_vt_key", vtKey);
-    setSavedMsg("API preferences updated successfully!");
-    setTimeout(() => setSavedMsg(""), 3500);
   };
 
   return (
@@ -116,39 +106,9 @@ export default function SettingsPage() {
           External API Keys are entirely optional. CyberShield includes an embedded high-fidelity threat intelligence feed and native heuristic GenAI copilot reasoning engine.
         </p>
 
-        <form onSubmit={handleSaveKeys} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-          <div>
-            <label style={{ display: "block", fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
-              Google Gemini API Key (Optional)
-            </label>
-            <input
-              type="password"
-              value={geminiKey}
-              onChange={(e) => setGeminiKey(e.target.value)}
-              placeholder="AIzaSy... (leave blank to use built-in local reasoner)"
-              className="cyber-input font-mono"
-            />
-          </div>
-
-          <div>
-            <label style={{ display: "block", fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
-              VirusTotal / AbuseIPDB API Key (Optional)
-            </label>
-            <input
-              type="password"
-              value={vtKey}
-              onChange={(e) => setVtKey(e.target.value)}
-              placeholder="vt_key_... (leave blank to use built-in URLhaus feed)"
-              className="cyber-input font-mono"
-            />
-          </div>
-
-          <div style={{ display: "flex", justifyContent: "flex-end" }}>
-            <button type="submit" className="cyber-btn cyber-btn-primary">
-              <Save size={16} /> Save Connectors
-            </button>
-          </div>
-        </form>
+        <div style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
+          API keys are server-side environment variables and are never stored or entered in the browser.
+        </div>
       </div>
     </div>
   );
