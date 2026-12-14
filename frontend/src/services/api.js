@@ -37,7 +37,16 @@ async function request(endpoint, options = {}) {
       localStorage.removeItem("cybershield_token");
     }
 
+    const contentType = res.headers.get("content-type");
     if (!res.ok) {
+      if (!contentType?.includes("application/json")) {
+        throw new Error(
+          res.status === 404
+            ? "The production API route was not found. Deploy the backend and set VITE_API_BASE_URL in Vercel."
+            : `The backend returned HTTP ${res.status}. Check the deployed API service.`
+        );
+      }
+
       const err = await res.json().catch(() => ({ detail: "Request failed" }));
       const detail = Array.isArray(err.detail)
         ? err.detail.map((item) => item.msg).join("; ")
@@ -46,9 +55,13 @@ async function request(endpoint, options = {}) {
     }
 
     // Check if response is json or blob
-    const contentType = res.headers.get("content-type");
     if (contentType && contentType.includes("application/pdf")) {
       return res.blob();
+    }
+    if (!contentType?.includes("application/json")) {
+      throw new Error(
+        "The API returned a non-JSON response. Set VITE_API_BASE_URL to the deployed backend API in Vercel."
+      );
     }
     return await res.json();
   } catch (error) {
