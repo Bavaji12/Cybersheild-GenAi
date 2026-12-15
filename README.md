@@ -1,4 +1,4 @@
-Live Link:https://cybersheild-gen-ai.vercel.app/
+Live Link:https://cybersheild-gen-ai.vercel.app/register
 # CyberShield – GenAI
 
 > **An Intelligent Cybersecurity Platform Unifying Financial Fraud Prevention, Technology Threat Analysis, Unified Risk Scoring, and GenAI Copilot.**
