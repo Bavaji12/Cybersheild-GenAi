@@ -1,9 +1,7 @@
-const configuredBase = import.meta.env.VITE_API_BASE_URL?.trim();
-const API_BASE = (
-  configuredBase
-    ? configuredBase.replace(/\/$/, "")
-    : "/api"
-);
+const configuredBase = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, "");
+const API_BASE = configuredBase
+  ? (configuredBase.endsWith("/api") ? configuredBase : `${configuredBase}/api`)
+  : "/api";
 
 function getHeaders() {
   const token = localStorage.getItem("cybershield_token");
