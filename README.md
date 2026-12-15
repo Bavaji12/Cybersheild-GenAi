@@ -32,7 +32,7 @@ Unlike generic chatbots, the **CyberShield Security Copilot** consumes structure
 | **Module 7** | Personal Cyber Risk Profile | Tracks 5 security pillars: Financial Security, Account Security, Phishing Protection, Device Security, and Privacy Protection. |
 | **Module 8** | Attack Chain & Kill-Chain Analyzer | Visualizes multi-stage cyber attack progression with MITRE ATT&CK kill-chain interception points. |
 | **Module 9** | Incident Response System | Triage questionnaire (credentials entered? OTP shared? payment made?) generating prioritized containment checklists. |
-| **Module 10** | Threat Intelligence Exchange | Queries verified blacklists, URLhaus, and local threat feeds for domains, IPs, and fraudulent UPI VPAs. |
+| **Module 10** | Threat Intelligence Exchange | Queries verified blacklists, URLhaus, and local threat feeds for domains, IPs, fraudulent UPI VPAs, transaction IDs, and UTRs. |
 | **Module 11–14** | Multi-Input Threat Analyzers | URL, Email/SMS smishing, QR code payload decoder, and screenshot OCR forensic text analysis. |
 | **Module 15** | Forensic Report Generator | Instant export of audit-grade incident reports in PDF (via ReportLab) and structured JSON. |
 | **Module 16–17** | Security Awareness & AI Scam Academy | Educational modules and interactive quizzes on Phishing, UPI scams, and Generative AI voice-cloning deepfakes. |

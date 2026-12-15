@@ -81,6 +81,8 @@ KNOWN_SCAM_PHONES = {
     "9123456780": {"threat": "UPI Collect & Refund Fraud", "confidence": 99.0, "source": "National Cyber Crime Record"},
     "8888899999": {"threat": "Lottery / KYC Smishing Host", "confidence": 99.0, "source": "National Cyber Crime Record"}
 }
+KNOWN_SCAM_TRANSACTION_IDS = {}
+KNOWN_SCAM_UTRS = {}
 
 def normalize_phone_number(phone_str: str) -> str:
     """Strips all non-digit characters and removes leading country code 91 or 0 if 10-digit number."""
@@ -141,6 +143,18 @@ def add_cyber_record(indicator: str, indicator_type: str, threat: str = "Financi
             "confidence": 99.0,
             "source": source
         }
+    elif indicator_type == "transaction_id":
+        KNOWN_SCAM_TRANSACTION_IDS[indicator] = {
+            "threat": threat,
+            "confidence": 99.0,
+            "source": source
+        }
+    elif indicator_type in ["utr", "utr_number"]:
+        KNOWN_SCAM_UTRS[indicator] = {
+            "threat": threat,
+            "confidence": 99.0,
+            "source": source
+        }
     elif indicator_type in ["upi", "vpa", "upi_vpa"]:
         KNOWN_SCAM_VPAS[indicator] = {
             "threat": threat,
@@ -177,6 +191,25 @@ def query_urlhaus(url_or_domain: str) -> dict | None:
 
 def query_threat_intelligence(indicator: str, indicator_type: str = "domain") -> dict:
     indicator = indicator.strip()
+
+    reference_records = {
+        "transaction_id": KNOWN_SCAM_TRANSACTION_IDS,
+        "utr": KNOWN_SCAM_UTRS,
+        "utr_number": KNOWN_SCAM_UTRS
+    }
+    if indicator_type in reference_records:
+        info = reference_records[indicator_type].get(indicator.lower())
+        if info:
+            return {
+                "indicator": indicator,
+                "indicator_type": indicator_type,
+                "is_flagged": True,
+                "confidence": info["confidence"],
+                "threat_label": info["threat"],
+                "source": info["source"],
+                "details": {"status": "Active Scam Entity", "match_type": "Exact cyber-record match"},
+                "last_updated": datetime.datetime.utcnow().isoformat() + "Z"
+            }
     
     # Direct Cyber Record check for phone or UPI
     is_cyber, matched_ind, cyber_details = check_cyber_record(indicator)

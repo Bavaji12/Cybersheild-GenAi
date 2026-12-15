@@ -7,7 +7,7 @@ router = APIRouter(prefix="/threat-intel", tags=["Threat Intelligence"])
 
 class AddCyberRecordRequest(BaseModel):
     indicator: str
-    indicator_type: str  # 'phone', 'upi_vpa', 'domain'
+    indicator_type: str  # 'phone', 'upi_vpa', 'transaction_id', 'utr', 'domain'
     threat_description: str = "Financial Cybercrime / Fraud"
     source: str = "National Cyber Crime Record"
 

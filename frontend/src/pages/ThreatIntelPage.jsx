@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { GlobeLock, Search, ShieldAlert, CheckCircle, ExternalLink, RefreshCw, Zap, Landmark, Smartphone, CreditCard } from "lucide-react";
+import { GlobeLock, Search, ShieldAlert, CheckCircle, ExternalLink, RefreshCw, Zap, Landmark, Smartphone, CreditCard, Hash, ReceiptText } from "lucide-react";
 import ThreatBadge from "../components/ThreatBadge";
 import SearchPredictions from "../components/SearchPredictions";
 import { api } from "../services/api";
@@ -11,6 +11,7 @@ export default function ThreatIntelPage() {
   const [feed, setFeed] = useState([]);
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [paymentApp, setPaymentApp] = useState("PhonePe");
+  const [paymentSearchType, setPaymentSearchType] = useState("phone");
   const [paymentTerm, setPaymentTerm] = useState("");
   const [paymentResult, setPaymentResult] = useState(null);
   const [paymentSearching, setPaymentSearching] = useState(false);
@@ -55,9 +56,9 @@ export default function ThreatIntelPage() {
     setPaymentError("");
     setPaymentResult(null);
     try {
-      const indicatorType = term.includes("@")
-        ? "upi_vpa"
-        : "phone";
+      const indicatorType = paymentSearchType === "phone"
+        ? (term.includes("@") ? "upi_vpa" : "phone")
+        : paymentSearchType;
       const res = await api.intel.lookup({
         indicator: term,
         indicator_type: indicatorType
@@ -151,27 +152,34 @@ export default function ThreatIntelPage() {
         <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.5rem" }}>
           <Landmark size={18} color="var(--cyber-cyan)" />
           <h3 style={{ fontSize: "1.05rem", fontWeight: 700 }}>
-            PhonePe / Paytm / Google Pay Identifier Search
+            Payment Identifier & Transaction Reference Search
           </h3>
         </div>
         <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginBottom: "1rem" }}>
-          Search a mobile number or UPI ID against the CyberShield cyber-record feed. An unflagged result means no known match was found; it does not prove the person or account is trustworthy.
+          Search a mobile number, UPI ID, transaction ID, or UTR against known CyberShield cyber records. An unflagged result means no known match was found; it does not prove a payment or account is safe.
         </p>
 
         <div style={{ display: "flex", gap: "0.6rem", marginBottom: "0.75rem", flexWrap: "wrap" }}>
           {[
-            { name: "PhonePe", icon: Smartphone },
-            { name: "Paytm", icon: CreditCard },
-            { name: "Google Pay", icon: Landmark }
+            { name: "PhonePe", icon: Smartphone, type: "phone" },
+            { name: "Paytm", icon: CreditCard, type: "phone" },
+            { name: "Google Pay", icon: Landmark, type: "phone" },
+            { name: "Transaction ID", icon: Hash, type: "transaction_id" },
+            { name: "UTR Number", icon: ReceiptText, type: "utr" }
           ].map((app) => {
             const Icon = app.icon;
-            const selected = paymentApp === app.name;
+            const selected = app.type === "phone"
+              ? paymentSearchType === "phone" && paymentApp === app.name
+              : paymentSearchType === app.type;
             return (
               <button
                 key={app.name}
                 type="button"
                 onClick={() => {
-                  setPaymentApp(app.name);
+                  if (app.type === "phone") {
+                    setPaymentApp(app.name);
+                  }
+                  setPaymentSearchType(app.type);
                   setPaymentResult(null);
                   setPaymentError("");
                 }}
@@ -195,13 +203,16 @@ export default function ThreatIntelPage() {
           <input
             type="text"
             value={paymentTerm}
-            onChange={(e) => setPaymentTerm(e.target.value)}
+            onChange={(e) => {
+              setPaymentTerm(e.target.value);
+              setPaymentResult(null);
+            }}
             placeholder={
-              paymentApp === "PhonePe"
-                ? "Enter PhonePe mobile number or UPI ID"
-                : paymentApp === "Paytm"
-                  ? "Enter Paytm mobile number or UPI ID"
-                  : "Enter Google Pay mobile number or UPI ID"
+              paymentSearchType === "transaction_id"
+                ? "Enter transaction ID"
+                : paymentSearchType === "utr"
+                  ? "Enter UTR number"
+                  : `Enter ${paymentApp} mobile number or UPI ID`
             }
             className="cyber-input font-mono"
             style={{ fontSize: "0.9rem" }}
@@ -213,7 +224,9 @@ export default function ThreatIntelPage() {
             style={{ padding: "0 1.25rem", whiteSpace: "nowrap" }}
           >
             <Search size={15} />
-            {paymentSearching ? "Searching..." : `Search ${paymentApp}`}
+            {paymentSearching
+              ? "Searching..."
+              : `Search ${paymentSearchType === "transaction_id" ? "Transaction ID" : paymentSearchType === "utr" ? "UTR" : paymentApp}`}
           </button>
         </form>
 
@@ -236,7 +249,11 @@ export default function ThreatIntelPage() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
               <div>
                 <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", marginBottom: "0.25rem" }}>
-                  {paymentApp} identifier
+                  {paymentSearchType === "transaction_id"
+                    ? "Transaction ID"
+                    : paymentSearchType === "utr"
+                      ? "UTR number"
+                      : `${paymentApp} identifier`}
                 </div>
                 <div className="font-mono" style={{ fontWeight: 700 }}>{paymentResult.indicator}</div>
               </div>
