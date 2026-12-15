@@ -45,7 +45,7 @@ export default function AuthPage({ mode = "login" }) {
       await demoLogin(role);
       navigate("/dashboard");
     } catch (err) {
-      setError("Demo authentication failed.");
+      setError(err.message || "Demo authentication failed.");
     } finally {
       setLoading(false);
     }
